@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>FINSQUAD</title>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#19e65e",
+                        "background-dark": "#0a120b",
+                    },
+                    fontFamily: { "display": ["Lexend", "sans-serif"] },
+                },
+            },
+        }
+    </script>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+
+<body class="bg-rainbow-mesh font-display text-white antialiased overflow-hidden selection:bg-primary/30">
+    <div id="mouse-glow"></div>
+    <div id="fx-container"></div>
+    <div id="decor-layer"></div>
+
+    <!-- Dynamic FinBot Guide -->
+    <div id="finbot-container" class="fixed z-[99] pointer-events-none transition-all duration-1000 hidden">
+        <div class="relative flex flex-col items-center">
+            <div id="finbot-bubble"
+                class="absolute -top-12 bg-white text-black text-[8px] font-black px-3 py-1.5 rounded-xl uppercase tracking-widest opacity-0 transform translate-y-2 transition-all duration-300 border border-black/10 shadow-lg after:content-[''] after:absolute after:top-full after:left-1/2 after:-ml-1 after:border-4 after:border-transparent after:border-t-white">
+                Hello Agent
+            </div>
+            <div id="finbot-face"
+                class="w-14 h-14 bg-[#0a120b] rounded-full border border-[#00f3ff]/30 shadow-[0_0_20px_rgba(0,243,255,0.2)] flex items-center justify-center technical-circle-border">
+                <svg id="finbot-eyes-svg" viewBox="0 0 100 100"
+                    class="w-10 h-10 overflow-visible transition-all duration-500">
+                    <defs>
+                        <filter id="eye-glow">
+                            <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <g id="bot-eyes-group" class="transition-all duration-300">
+                        <circle id="eye-left" cx="30" cy="50" r="12" fill="#00f3ff" filter="url(#eye-glow)"
+                            class="transition-all duration-500" />
+                        <circle id="eye-right" cx="70" cy="50" r="12" fill="#00f3ff" filter="url(#eye-glow)"
+                            class="transition-all duration-500" />
+                    </g>
+                </svg>
+            </div>
+            <div class="w-6 h-1 bg-black/20 blur-sm rounded-full mt-2 animate-shadow-bot"></div>
+        </div>
+    </div>
+
+    <!-- Vault Entrance Screen -->
+    <section id="screen-auth" class="screen active flex-col items-center justify-center p-6 text-center">
+        <div class="vault-container relative w-full max-w-sm aspect-square perspective-1000">
+            <!-- Vault Door Background -->
+            <div
+                class="vault-frame absolute inset-0 border-[8px] border-white/20 rounded-full shadow-[0_0_50px_rgba(255,255,255,0.1)] flex items-center justify-center overflow-hidden bg-black/40 backdrop-blur-md">
+                <div class="vault-inner-glow absolute inset-0 bg-white/5"></div>
+
+                <!-- The Logo/Keyhole -->
+                <div id="vault-key" onclick="app.openVault()"
+                    class="relative z-10 cursor-pointer group transition-all duration-500 hover:scale-110">
+                    <div
+                        class="absolute inset-0 bg-primary/20 blur-2xl group-hover:bg-primary/40 transition-all rounded-full">
+                    </div>
+                    <div class="technical-circle-border">
+                        <img src="images/logo.png" alt="FINSQUAD Logo"
+                            class="w-32 h-32 object-contain p-4 drop-shadow-[0_0_20px_rgba(25,230,94,0.6)] group-hover:drop-shadow-[0_0_40px_rgba(25,230,94,0.8)] rounded-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rotating Vault Door (CSS handled) -->
+            <div id="vault-door-left" class="vault-door absolute inset-0 flex">
+                <div
+                    class="w-1/2 h-full bg-gradient-to-r from-white/10 to-white/5 border-r border-white/20 backdrop-blur-xl">
+                </div>
+                <div
+                    class="w-1/2 h-full bg-gradient-to-l from-white/10 to-white/5 border-l border-white/20 backdrop-blur-xl">
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-12 space-y-4 w-full max-w-sm px-4">
+            <h2 class="text-2xl font-black uppercase tracking-widest text-white drop-shadow-md">Treasury Entrance</h2>
+            <p class="text-[10px] font-bold text-white/40 uppercase tracking-[0.3em]">Authorized Personnel Only</p>
+
+            <div class="p-1.5 bg-white/5 rounded-3xl border border-white/20 mt-8">
+                <input type="text" id="username-input" placeholder="ENTER ACCESS CODE"
+                    class="w-full bg-transparent border-none p-5 rounded-2x text-center font-black uppercase tracking-widest text-white placeholder:text-white/20 outline-none">
+            </div>
+
+            <button onclick="app.finishAuth()"
+                class="w-full py-6 mt-4 bg-white text-black font-black uppercase tracking-widest rounded-3xl hover:bg-primary transition-all shadow-[0_10px_30px_rgba(255,255,255,0.1)]">
+                AUTHENTICATE
+            </button>
+        </div>
+    </section>
+
+    <!-- Fin-Tips Ticker -->
+    <div id="tips-ticker" class="ticker-wrap hidden">
+        <div class="ticker-content">
+            💡 BANK LOANS HAVE 4% YEARLY INTEREST VS 10% MONTHLY FOR MONEYLENDERS • ALWAYS CHECK YOUR BANK APP BEFORE
+            TRUSTING SCREENSHOTS • INSURANCE PROTECTS YOU FROM CROP FAILURE • SAVINGS ARE YOUR BEST FRIEND DURING
+            EMERGENCIES • FIN-SQUAD: EMPOWERING BHARAT WITH SMART MONEY CHOICES
+        </div>
+    </div>
+
+    <!-- Static HUD (Visible ONLY in Farmer Map/Game) -->
+    <header id="global-hud" class="hidden">
+        <div class="hud-title-container">
+            <h1 class="hud-game-title rainbow-text">FINSQUAD</h1>
+        </div>
+        <div class="hud-stats-container">
+            <div id="hud-item-wealth" class="hud-item">
+                <i class="material-symbols-outlined stat-money" style="color: #19e65e;">payments</i>
+                <span id="stat-money" class="hud-val">₹5k</span>
+                <span class="hud-label">WEALTH</span>
+            </div>
+            <div class="hud-item">
+                <i class="material-symbols-outlined stat-debt" style="color: #ff00ff;">receipt_long</i>
+                <span id="stat-debt" class="hud-val">₹0</span>
+                <span class="hud-label">DEBT</span>
+            </div>
+            <div class="hud-item hud-desktop-only">
+                <i class="material-symbols-outlined stat-savings" style="color: #ffbd00;">savings</i>
+                <span id="stat-savings" class="hud-val">₹1k</span>
+                <span class="hud-label">SAVINGS</span>
+            </div>
+            <div class="hud-item">
+                <i class="material-symbols-outlined stat-stress" style="color: #ff8e29;">bolt</i>
+                <span id="stat-stress" class="hud-val">10%</span>
+                <span class="hud-label">STRESS</span>
+            </div>
+            <div class="hud-item">
+                <i class="material-symbols-outlined stat-health" style="color: #ff3b3b;">favorite</i>
+                <span id="stat-health" class="hud-val">100%</span>
+                <span class="hud-label">HEALTH</span>
+            </div>
+        </div>
+    </header>
+
+    <section id="screen-loading" class="screen justify-center items-center">
+        <div class="relative flex flex-col items-center">
+            <div class="absolute inset-0 bg-primary/20 blur-[80px] animate-pulse rounded-full"></div>
+            <div class="technical-circle-border mb-8 animate-bounce" style="animation-duration: 3s;">
+                <img src="images/logo.png" alt="Logo" class="w-48 h-48 object-contain p-6 rounded-full">
+            </div>
+            <h1 class="text-7xl font-black tracking-tighter rainbow-text drop-shadow-[0_0_15px_rgba(25,230,94,0.5)]">
+                FINSQUAD</h1>
+            <div class="w-64 h-1.5 bg-white/5 rounded-full mt-12 overflow-hidden border border-white/10">
+                <div id="loading-bar"
+                    class="h-full bg-gradient-to-r from-[#ff00ff] to-[#00f3ff] w-0 transition-all duration-300"></div>
+            </div>
+            <p id="loading-tip" class="mt-8 text-[10px] font-black uppercase tracking-[0.3em] text-whitesmoke/40">
+                Establishing Secure Link...</p>
+        </div>
+    </section>
+
+    <section id="screen-home" class="screen p-6 items-center justify-center">
+        <div class="fixed top-0 left-0 w-full p-6 z-50 flex justify-end items-center">
+            <button onclick="app.showSettings()"
+                class="material-symbols-outlined text-white p-2 glass-panel rounded-xl border-white/20 active:scale-95">settings</button>
+        </div>
+
+        <div class="text-center mb-16">
+            <h2 id="home-greeting" class="text-sm font-black uppercase tracking-[0.5em] text-[#00f3ff] mb-2">ACCESS
+                GRANTED</h2>
+            <h3 class="text-4xl font-black uppercase italic tracking-widest rainbow-text">MISSION HUB</h3>
+        </div>
+        <!-- Tracks Grid -->
+        <div class="w-full max-w-md grid grid-cols-2 gap-6">
+            <button onclick="app.startTrack('farmer')"
+                class="card-3d aspect-square glass-panel rounded-[2.5rem] flex flex-col items-center justify-center p-6 border-white/5 hover:border-[#19e65e] hover:shadow-[0_0_50px_rgba(25,230,94,0.2)] active:scale-95 transition-all">
+                <span class="material-symbols-outlined text-[#19e65e] text-5xl mb-2">agriculture</span>
+                <div class="track-card-content">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-[#f5f5f5]">Farmer</span>
+                    <ul class="track-features">
+                        <li>Credit Management</li>
+                        <li>Crop Insurance</li>
+                        <li>Digital Safety</li>
+                    </ul>
+                </div>
+            </button>
+            <button
+                class="aspect-square glass-panel rounded-[2rem] flex flex-col items-center justify-center p-4 opacity-30 cursor-not-allowed">
+                <span class="material-symbols-outlined text-[#ff00ff] text-4xl mb-2">woman</span>
+                <div class="track-card-content">
+                    <span class="text-[10px] font-black uppercase tracking-widest">Woman</span>
+                    <ul class="track-features">
+                        <li>SHG Banking</li>
+                        <li>Micro-Savings</li>
+                        <li>Health Schemes</li>
+                    </ul>
+                </div>
+            </button>
+            <button
+                class="aspect-square glass-panel rounded-[2rem] flex flex-col items-center justify-center p-4 opacity-30 cursor-not-allowed">
+                <span class="material-symbols-outlined text-[#00f3ff] text-4xl mb-2">school</span>
+                <div class="track-card-content">
+                    <span class="text-[10px] font-black uppercase tracking-widest">Student</span>
+                    <ul class="track-features">
+                        <li>Education Loans</li>
+                        <li>Budgeting 101</li>
+                        <li>Earn & Learn</li>
+                    </ul>
+                </div>
+            </button>
+            <button
+                class="aspect-square glass-panel rounded-[2rem] flex flex-col items-center justify-center p-4 opacity-30 cursor-not-allowed">
+                <span class="material-symbols-outlined text-[#ffbd00] text-4xl mb-2">person</span>
+                <div class="track-card-content">
+                    <span class="text-[10px] font-black uppercase tracking-widest">Youth</span>
+                    <ul class="track-features">
+                        <li>Career Planning</li>
+                        <li>Smart Investing</li>
+                        <li>Gig Economy</li>
+                    </ul>
+                </div>
+            </button>
+        </div>
+    </section>
+
+    <section id="screen-map" class="screen p-6 map-container overflow-y-auto">
+        <div
+            class="fixed top-0 left-0 w-full p-6 z-[60] flex justify-between items-center bg-gradient-to-b from-background-dark to-transparent pointer-events-auto">
+            <button onclick="app.goHome()"
+                class="material-symbols-outlined text-white p-2 glass-panel rounded-xl border-white/20 active:scale-95">arrow_back</button>
+            <h3 class="font-black italic uppercase text-sm tracking-widest text-[#00f3ff]">Mission Path</h3>
+            <button onclick="app.showSettings()"
+                class="material-symbols-outlined text-white p-2 glass-panel rounded-xl border-white/20 active:scale-95">settings</button>
+        </div>
+
+        <!-- Financial Health Gauge -->
+        <div id="financial-health-container"
+            class="mt-20 w-full glass-panel p-4 rounded-2xl border border-white/5 flex flex-col gap-2">
+            <div class="flex justify-between text-[8px] font-black uppercase tracking-widest">
+                <span>Health Index</span>
+                <span id="health-gauge-val">STABLE</span>
+            </div>
+            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                <div id="health-gauge-bar"
+                    class="h-full bg-gradient-to-r from-red-500 via-yellow-500 to-[#19e65e] w-[70%] transition-all duration-1000">
+                </div>
+            </div>
+        </div>
+
+        <div id="map-levels-container" class="mt-8 pb-16 flex flex-col items-center gap-6">
+            <!-- Map Nodes generated here -->
+        </div>
+    </section>
+
+    <!-- Gameplay Screen -->
+    <section id="screen-game" class="screen flex flex-col bg-black">
+        <div class="fixed top-0 left-0 w-full p-4 z-50 flex justify-end">
+            <button onclick="app.showSettings()"
+                class="material-symbols-outlined glass-panel p-3 rounded-2xl border-white/40 text-white">settings</button>
+        </div>
+
+        <!-- Image Slideshow Section (Middle) -->
+        <main class="flex-1 relative overflow-hidden mt-20">
+            <img id="scenario-image" class="w-full h-full object-cover opacity-70" src="">
+            <div id="text-overlay-container" class="absolute inset-0 pointer-events-none p-6">
+                <!-- Overlayed text goes here -->
+            </div>
+
+            <button id="btn-next-slide"
+                class="absolute bottom-10 right-8 px-8 py-4 bg-white text-black font-black text-[11px] uppercase rounded-2xl shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-95 transition-all">
+                Continue
+            </button>
+        </main>
+
+        <!-- Options Section (Bottom) -->
+        <footer id="decision-dock" class="hidden p-8 glass-panel rounded-t-[3rem] z-40 border-t border-white/30">
+            <p id="decision-prompt" class="text-center font-bold text-sm mb-6 text-white"></p>
+            <div id="choices-container" class="flex flex-col gap-4"></div>
+        </footer>
+    </section>
+
+    <div id="level-popup" class="modal-overlay">
+        <div class="modal-content">
+            <span
+                class="material-symbols-outlined text-[#19e65e] text-6xl mb-4 drop-shadow-[0_0_15px_rgba(25,230,94,0.5)]">check_circle</span>
+            <h4 class="text-2xl font-black uppercase italic mb-2 text-whitesmoke">Level Complete!</h4>
+            <div id="popup-consequence"
+                class="text-white/70 text-sm italic mb-8 p-4 bg-white/5 rounded-2xl border border-white/10">
+                <!-- Consequence text here -->
+            </div>
+            <button onclick="app.returnToMap()" class="btn-neon w-full">Return to Map</button>
+        </div>
+    </div>
+
+    <div id="screen-moral"
+        class="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-center p-10 hidden active:flex">
+        <span class="material-symbols-outlined text-primary text-6xl mb-6">menu_book</span>
+        <h4 class="text-2xl font-black italic uppercase mb-4">Lesson Learned</h4>
+        <p id="moral-content-text" class="text-center text-lg text-white/80 italic mb-12"></p>
+        <button onclick="app.continueToNextLevel()"
+            class="w-full py-6 bg-primary text-background-dark font-black rounded-3xl uppercase text-xs">Complete
+            Level</button>
+    </div>
+
+    <section id="screen-guide" class="screen p-10 items-center justify-center bg-mesh text-center">
+        <span class="material-symbols-outlined text-primary text-8xl mb-8">stars</span>
+        <h2 class="text-4xl font-black uppercase mb-4">Mastery Achieved</h2>
+        <p class="text-white/60 mb-12">Security Protocol Summary:</p>
+
+        <div class="space-y-4 w-full max-w-md">
+            <div class="p-6 glass-panel rounded-3xl flex items-center gap-6 text-left">
+                <span class="material-symbols-outlined text-primary text-4xl">account_balance</span>
+                <div>
+                    <h5 class="font-bold">Formal Banking</h5>
+                    <p class="text-xs opacity-40">Institutional credit is the safest path.</p>
+                </div>
+            </div>
+            <div class="p-6 glass-panel rounded-3xl flex items-center gap-6 text-left border-primary/20">
+                <span class="material-symbols-outlined text-primary text-4xl">verified_user</span>
+                <div>
+                    <h5 class="font-bold">Risk Management</h5>
+                    <p class="text-xs opacity-40">Always maintain emergency buffers.</p>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="app.goHome()"
+            class="mt-16 w-full py-6 bg-white text-background-dark font-black rounded-3xl uppercase text-xs">Return
+            to Hub</button>
+    </section>
+
+    <!-- Overhauled Settings Dashboard -->
+    <div id="overlay-settings" class="fixed inset-0 z-[100] bg-black/95 flex flex-col p-8 overflow-y-auto hidden">
+        <div class="flex justify-between items-center mb-12 mt-4">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-white/5 rounded-2xl border border-white/20">
+                    <i class="material-symbols-outlined text-primary">tune</i>
+                </div>
+                <h4 class="text-2xl font-black italic uppercase">Settings</h4>
+            </div>
+            <button onclick="app.hideSettings()"
+                class="material-symbols-outlined p-3 glass-panel rounded-full text-white/60">close</button>
+        </div>
+
+        <div class="space-y-6 w-full max-w-md mx-auto">
+            <!-- Audio Sector -->
+            <div class="glass-panel p-6 rounded-[2rem] border-white/10">
+                <h5 class="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] mb-4">Comm-Link Status</h5>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <i class="material-symbols-outlined text-primary" id="audio-icon">volume_up</i>
+                        <span class="font-bold text-sm uppercase">Voice Guidance</span>
+                    </div>
+                    <button id="btn-toggle-audio" onclick="app.toggleAudio()"
+                        class="w-14 h-8 bg-primary/20 rounded-full relative transition-all border border-primary/40">
+                        <div id="audio-toggle-thumb"
+                            class="absolute left-1 top-1 w-6 h-6 bg-primary rounded-full shadow-lg transition-all">
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Sector -->
+            <div class="space-y-4">
+                <button onclick="app.goHome();app.hideSettings()"
+                    class="w-full p-6 glass-panel rounded-[2rem] flex items-center gap-6 hover:bg-white/5 transition-all text-left group">
+                    <div
+                        class="p-3 bg-white/5 rounded-xl border border-white/10 group-hover:border-primary/50 transition-all">
+                        <i class="material-symbols-outlined text-white">dashboard</i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-sm uppercase block">Mission Dashboard</span>
+                        <span class="text-[9px] text-white/40 uppercase">Exit current level and return to hub</span>
+                    </div>
+                </button>
+
+                <button onclick="app.switchScreen('map');app.hideSettings()"
+                    class="w-full p-6 glass-panel rounded-[2rem] flex items-center gap-6 hover:bg-white/5 transition-all text-left group">
+                    <div
+                        class="p-3 bg-white/5 rounded-xl border border-white/10 group-hover:border-primary/50 transition-all">
+                        <i class="material-symbols-outlined text-white">map</i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-sm uppercase block">Mission Path</span>
+                        <span class="text-[9px] text-white/40 uppercase">Return to the winding path</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- System Sector -->
+            <div class="pt-8 space-y-4 border-t border-white/5">
+                <button onclick="app.clearState()"
+                    class="w-full py-6 bg-red-500/10 border border-red-500/30 text-red-500 font-extrabold uppercase text-[10px] tracking-widest rounded-3xl hover:bg-red-500/20 transition-all">
+                    Reset All Security Data
+                </button>
+
+                <div class="text-center pt-4">
+                    <p class="text-[8px] text-white/20 uppercase tracking-[0.5em] font-bold">Finsquad System v3.0 //
+                        Authorized Access Only</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+
+</html>
